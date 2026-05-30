@@ -29,10 +29,15 @@ func (b *COWBuffer) Clone() COWBuffer {
 	// Массив байт в основе оригинального и нового буфера будет один и тот же. Т.е. это клонирование а не копирование
 	// Счетчик увеличиваем, т.к. еще один буфер начинает ссылаться на общий массив байтов
 	*b.refs++
-	return NewCOWBuffer(b.data)
+	return COWBuffer{data: b.data, refs: b.refs}
 }
 
 func (b *COWBuffer) Close() {
+	// Уменьшаем общий счетчик, чтобы другие буферы знали, что стал -1 буфер
+	if b.refs != nil {
+		*b.refs--
+	}
+
 	// Так GC удалит массив в основе буфера, если на него другие буферы не ссылаются
 	b.refs = nil
 	b.data = nil
@@ -107,4 +112,33 @@ func TestCOWBuffer(t *testing.T) {
 	assert.Equal(t, unsafe.SliceData(previous), unsafe.SliceData(current))
 
 	copy2.Close()
+}
+
+func TestCOWBuffer_CloneSharesRefs(t *testing.T) {
+	original := NewCOWBuffer([]byte{'x', 'y', 'z'})
+	defer original.Close()
+
+	clone := original.Clone()
+	defer clone.Close()
+
+	clone.Update(0, 'w')
+
+	assert.Equal(t, []byte{'w', 'y', 'z'}, clone.data)
+	assert.Equal(t, []byte{'x', 'y', 'z'}, original.data)
+}
+
+func TestCOWBuffer_CloseDecrementsRefs(t *testing.T) {
+	original := NewCOWBuffer([]byte{'a', 'b', 'c'})
+
+	clone := original.Clone()
+	clone.Close()
+
+	previous := original.data
+	original.Update(0, 'z')
+	current := original.data
+
+	assert.Equal(t, []byte{'z', 'b', 'c'}, original.data)
+	assert.Equal(t, unsafe.SliceData(previous), unsafe.SliceData(current))
+
+	original.Close()
 }
