@@ -8,33 +8,143 @@ import (
 )
 
 // go test -v homework_test.go
-
 type OrderedMap struct {
-	// need to implement
+	root *Node
+	size int
+}
+
+type Node struct {
+	key       int
+	value     int
+	leftNode  *Node
+	rightNode *Node
 }
 
 func NewOrderedMap() OrderedMap {
-	return OrderedMap{} // need to implement
+	return OrderedMap{}
 }
 
 func (m *OrderedMap) Insert(key, value int) {
-	// need to implement
+	if m.root == nil {
+		m.root = &Node{key: key, value: value}
+		m.size = 1
+		return
+	}
+	if m.root.insert(key, value) {
+		m.size++
+	}
+}
+
+func (n *Node) insert(key, value int) bool {
+	if key == n.key {
+		n.value = value
+		return false
+	}
+	if key < n.key {
+		if n.leftNode == nil {
+			n.leftNode = &Node{key: key, value: value}
+			return true
+		}
+		return n.leftNode.insert(key, value)
+	}
+	if n.rightNode == nil {
+		n.rightNode = &Node{key: key, value: value}
+		return true
+	}
+	return n.rightNode.insert(key, value)
 }
 
 func (m *OrderedMap) Erase(key int) {
-	// need to implement
+	if m.size == 0 {
+		return
+	}
+	newRoot, erased := m.root.eraseNode(key)
+	m.root = newRoot
+	if erased {
+		m.size--
+	}
+}
+
+func (n *Node) eraseNode(key int) (*Node, bool) {
+	if key < n.key {
+		if n.leftNode != nil {
+			newLeft, erased := n.leftNode.eraseNode(key)
+			n.leftNode = newLeft
+			return n, erased
+		}
+		return n, false
+	}
+	if key > n.key {
+		if n.rightNode != nil {
+			newRight, erased := n.rightNode.eraseNode(key)
+			n.rightNode = newRight
+			return n, erased
+		}
+		return n, false
+	}
+	if n.leftNode == nil {
+		return n.rightNode, true
+	}
+	if n.rightNode == nil {
+		return n.leftNode, true
+	}
+	successor := n.rightNode.min()
+	n.key = successor.key
+	n.value = successor.value
+	newRight, _ := n.rightNode.eraseNode(successor.key)
+	n.rightNode = newRight
+	return n, true
+}
+
+func (n *Node) min() *Node {
+	if n.leftNode == nil {
+		return n
+	}
+	return n.leftNode.min()
 }
 
 func (m *OrderedMap) Contains(key int) bool {
-	return false // need to implement
+	if m.size == 0 {
+		return false
+	}
+	return m.root.contains(key)
+}
+
+func (n *Node) contains(key int) bool {
+	if key == n.key {
+		return true
+	}
+	if key < n.key {
+		if n.leftNode == nil {
+			return false
+		}
+		return n.leftNode.contains(key)
+	}
+	if n.rightNode == nil {
+		return false
+	}
+	return n.rightNode.contains(key)
 }
 
 func (m *OrderedMap) Size() int {
-	return 0 // need to implement
+	return m.size
 }
 
 func (m *OrderedMap) ForEach(action func(int, int)) {
-	// need to implement
+	if m.size == 0 {
+		return
+	}
+	m.root.forEach(action)
+}
+
+func (n *Node) forEach(action func(int, int)) {
+	if n.leftNode != nil {
+		n.leftNode.forEach(action)
+	}
+	action(n.key, n.value)
+	if n.rightNode != nil {
+		n.rightNode.forEach(action)
+	}
 }
 
 func TestCircularQueue(t *testing.T) {
