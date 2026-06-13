@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,21 +19,24 @@ type MessageService struct {
 }
 
 type Container struct {
-	// need to implement
+	constructorMap map[string]func() interface{}
 }
 
 func NewContainer() *Container {
-	// need to implement
-	return &Container{}
+	return &Container{
+		constructorMap: make(map[string]func() interface{}),
+	}
 }
 
 func (c *Container) RegisterType(name string, constructor interface{}) {
-	// need to implement
+	c.constructorMap[name] = constructor.(func() interface{})
 }
 
 func (c *Container) Resolve(name string) (interface{}, error) {
-	// need to implement
-	return nil, nil
+	if constructor, ok := c.constructorMap[name]; ok {
+		return constructor(), nil
+	}
+	return nil, errors.New("constructor not found")
 }
 
 func TestDIContainer(t *testing.T) {
