@@ -11,7 +11,18 @@ import (
 // go test -v homework_test.go
 
 func Defragment(memory []byte, pointers []unsafe.Pointer) {
-	// need to implement
+	nextFreeMemoryIndex := 0
+
+	for i := 0; i < len(pointers); i++ {
+		memory[nextFreeMemoryIndex] = *(*byte)(pointers[i])        // Копируем значение из "фрагментированного" указателя в первый свободный байт памяти
+		pointers[i] = unsafe.Pointer(&memory[nextFreeMemoryIndex]) // Теперь "фрагментированный" указатель указывает на перемещенный байт и теперь он "дефрагментированный"
+		nextFreeMemoryIndex++
+	}
+
+	// После дефрагментации оставшуюся память зануляем чтобы мусора не было
+	for i := nextFreeMemoryIndex; i < len(memory); i++ {
+		memory[i] = 0
+	}
 }
 
 func TestDefragmentation(t *testing.T) {
