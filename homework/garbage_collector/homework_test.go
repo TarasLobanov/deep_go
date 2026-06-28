@@ -11,8 +11,32 @@ import (
 // go test -v homework_test.go
 
 func Trace(stacks [][]uintptr) []uintptr {
-	// need to implement
-	return nil
+	var result []uintptr
+	visited := make(map[uintptr]bool)
+
+	for _, stack := range stacks {
+		for _, pc := range stack {
+			if pc != 0 && !visited[pc] {
+				result = append(result, pc)
+				visited[pc] = true
+			}
+		}
+	}
+
+	i := 0
+	for i < len(result) {
+		ptr := result[i]
+		val := *(*uintptr)(unsafe.Pointer(ptr))
+		if val != 0 && !visited[val] {
+			visited[val] = true
+			result = append(result, 0)
+			copy(result[i+2:], result[i+1:])
+			result[i+1] = val
+		}
+		i++
+	}
+
+	return result
 }
 
 func TestTrace(t *testing.T) {
